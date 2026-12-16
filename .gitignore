@@ -4,3 +4,6 @@ dist/
 _planning/
 00_brief/
 *.log
+.vscode/
+.codex/
+.code0/
