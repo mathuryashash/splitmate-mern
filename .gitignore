@@ -1,0 +1,6 @@
+node_modules/
+.env
+dist/
+_planning/
+00_brief/
+*.log
