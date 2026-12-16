@@ -13,7 +13,8 @@ export const createExpense = [
   body('amountPaise').custom(safePositivePaise)
     .withMessage('Amount must be a positive safe integer number of paise'),
   body('paidBy').isMongoId().withMessage('Payer must be a valid member id'),
-  body('splitType').isIn(['equal', 'exact']).withMessage('Split type must be equal or exact'),
+  body('splitType').customSanitizer((value) => value === undefined ? 'equal' : value)
+    .isIn(['equal', 'exact']).withMessage('Split type must be equal or exact'),
   body('memberIds').if(body('splitType').equals('equal'))
     .optional().isArray({ min: 1 }).withMessage('Equal split members must be a non-empty array')
     .bail().custom((members) => {

@@ -62,6 +62,42 @@ test('group expense balances and settlement flow uses exact paise', async () => 
   assert.equal(activity.body.activity[0].type, 'settlement');
 });
 
+test('expense defaults to equal shares across all group members when splitType is omitted', async () => {
+  const groupResponse = await request(app)
+    .post('/api/groups')
+    .send({ name: 'Hotel trip', members: ['Asha', 'Ravi', 'Mina'] });
+  assert.equal(groupResponse.status, 201);
+  const group = groupResponse.body.group;
+
+  const expenseResponse = await request(app)
+    .post(`/api/groups/${group._id}/expenses`)
+    .send({
+      description: 'Hotel',
+      amountPaise: 900000,
+      paidBy: group.members[0]._id,
+    });
+
+  assert.equal(expenseResponse.status, 201);
+  assert.equal(expenseResponse.body.expense.splitType, 'equal');
+  assert.deepEqual(expenseResponse.body.expense.shares.map(({ amountPaise }) => amountPaise), [
+    300000,
+    300000,
+    300000,
+  ]);
+});
+
+test('group rejects object members with one clear type error and no uniqueness error', async () => {
+  const response = await request(app)
+    .post('/api/groups')
+    .send({ name: 'Weekend trip', members: [{ name: 'Asha' }, { name: 'Ravi' }] });
+
+  assert.equal(response.status, 400);
+  assert.deepEqual(response.body.details, [{
+    field: 'members',
+    message: 'Each member must be a name (string)',
+  }]);
+});
+
 test('expense CRUD, share validation, membership checks, and unknown IDs', async () => {
   const groupResponse = await request(app)
     .post('/api/groups')

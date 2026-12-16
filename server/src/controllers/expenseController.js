@@ -3,12 +3,13 @@ import { splitEqually } from '../services/balance.js';
 import { requireGroup, requireGroupMembers } from './helpers.js';
 
 function expenseFields(body, group, existingDate) {
-  const memberIds = body.splitType === 'equal'
+  const splitType = body.splitType ?? 'equal';
+  const memberIds = splitType === 'equal'
     ? body.memberIds || group.members.map((member) => member._id.toString())
     : body.shares.map((share) => share.member);
   requireGroupMembers(group, [body.paidBy, ...memberIds]);
 
-  const shares = body.splitType === 'equal'
+  const shares = splitType === 'equal'
     ? splitEqually(body.amountPaise, memberIds)
     : body.shares;
   return {
@@ -16,7 +17,7 @@ function expenseFields(body, group, existingDate) {
     description: body.description,
     amountPaise: body.amountPaise,
     paidBy: body.paidBy,
-    splitType: body.splitType,
+    splitType,
     shares,
     date: body.date || existingDate || new Date(),
   };
