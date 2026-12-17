@@ -48,8 +48,16 @@ export async function getActivity(groupId) {
 }
 
 export function getApiError(error) {
+  const details = error.response?.data?.details || [];
+  const isInvalidGroupId = error.response?.status === 400
+    && details.some(({ field, message }) => (
+      field === 'id' && /group id must be a valid mongodb id/i.test(message)
+    ));
+
   return {
-    message: error.response?.data?.error || error.message || 'Request failed',
-    details: error.response?.data?.details || [],
+    message: isInvalidGroupId
+      ? "That doesn't look like a SplitMate group link or ID."
+      : error.response?.data?.error || error.message || 'Request failed',
+    details,
   };
 }

@@ -1,0 +1,137 @@
+[2026-12-17 00:00:40] STEP 1_design
+PROMPT:
+I'm building SplitMate, a MERN app that lets roommates or trip groups log shared expenses and settle up with the fewest payments. The full spec is in _planning/PLAN.md. The repo already has an Express skeleton (server/src/app.js, config/db.js, middleware/errorHandler.js, node:test + supertest tests) and a Vite React client with a /api proxy.
+
+First, read the repo and the spec. Then propose the backend design: the Mongoose models (Group with embedded members, Expense with shares, Settlement), the REST endpoints, the validation rules, and the folder layout under server/src (routes, controllers, models, services). Money must be stored as integer paise. Don't write code yet, just give me the plan.
+
+CHAT PANEL TEXT:
+Git Tree
+Chat
+Functions
+Tasks
+Graph
+3
+Planning SplitMate’s expense API
+frigga
+asks first
+Switched from Claude to Codex. Conversation context will carry into the next message.
+Codex was found at /c/Users/yashash mathur/AppData/Roaming/npm/codex, but CodeZero could not start it: spawn /c/Users/yashash mathur/AppData/Roaming/npm/codex ENOENT. On Windows `npm install -g` writes three files for one CLI — the bare name, a `.cmd` launcher and a `.ps1` — and only some of them can be started, differently for each provider. If this path is not the one you expected, point CodeZero at the right file: open the provider menu in the chat header and choose “Locate a CLI…”. It is also worth confirming that `codex --version` works in a terminal, which tells you whether the problem is the file or this extension's use of it.
+Codex was found at /c/Users/yashash mathur/AppData/Roaming/npm/codex, but CodeZero could not start it: spawn /c/Users/yashash mathur/AppData/Roaming/npm/codex ENOENT. On Windows `npm install -g` writes three files for one CLI — the bare name, a `.cmd` launcher and a `.ps1` — and only some of them can be started, differently for each provider. If this path is not the one you expected, point CodeZero at the right file: open the provider menu in the chat header and choose “Locate a CLI…”. It is also worth confirming that `codex --version` works in a terminal, which tells you whether the problem is the file or this extension's use of it.
+CodeZero's tools are not available in this session, so the turn was not started. Codex was still connecting to CodeZero when asked. Press Retry in a moment.
+Codex could not resume this chat's earlier conversation, so it started a fresh one. Your messages above are still here, but Codex does not have them as context.
+CodeZero's tools are not available in this session, so the turn was not started. Codex was still connecting to CodeZero when asked. Press Retry in a moment.
+Codex could not resume this chat's earlier conversation, so it started a fresh one. Your messages above are still here, but Codex does not have them as context.
+CodeZero's tools are not available in this session, so the turn was not started. Codex was still connecting to CodeZero when asked. Press Retry in a moment.
+Switched from Codex to Copilot. Conversation context will carry into the next message.
+Your GitHub Copilot CLI is older than this version of CodeZero supports. Update Copilot CLI to its latest release with `copilot update` (or, for an npm install, `npm install -g @github/copilot@latest`), then try again. (Your Copilot CLI speaks protocol 3; CodeZero speaks protocol 4.)
+I'm building SplitMate, a MERN app that lets roommates or trip groups log shared expenses and settle up with the fewest payments. The full spec is in _planning/PLAN.md. The repo already has an Express skeleton (server/src/app.js, config/db.js, middleware/errorHandler.js, node:test + supertest tests) and a Vite React client with a /api proxy.
+
+First, read the repo and the spec. Then propose the backend design: the Mongoose models (Group with embedded members, Expense with shares, Settlement), the REST endpoints, the validation rules, and the folder layout under server/src (routes, controllers, models, services). Money must be stored as integer paise. Don't write code yet, just give me the plan.
+Thought for 3s
+Ran Code0 agent skills list
+Ran Code0 agent skills read
+feature-plan
+Thought for 1s
+Started work
+Searched for files 3 times
+Ran powershell
+git status --short; git diff --stat; git diff -…
+no result
+You called code0_start_work this turn, so this turn is for planning and no commands may be run. Read with git_status, git_diff, git_log and list_dir instead, write the plan under C:\Users\yashash mathur\.code0\plans with your file editing tool, which is allowed, and submit it with code0_plan_submit naming the commands that verify it; a human approves them along with the plan.
+Thought for 2s
+Read
+PLAN.md
+Thought for 1s
+Ran view · 5 calls
+Found files matching
+server/**/*test*
+Ran view
+health.test.js
+Searched for files 3 times
+Thought for 1s
+Ran view
+README.md
+Ran view
+vite.config.js
+Thought for 9s
+Edited a file
+Thought for 1s
+Wrote the plan
+no answer
+Thought for 1s
+Wrote the plan
+Show changes
+SplitMate backend: shared-expense ledger
+Context
+
+SplitMate needs a small REST API for group expenses and settlements, with money represented exactly in integer paise and balances derived from the ledger. This plan follows _planning/PLAN.md and the existing Express 5, Mongoose, express-validator, and node:test/Supertest setup; no application code is changed until this plan is approved.
+
+Approach
+
+Use three Mongoose models under server/src/models/. Group stores a trimmed name, members: [{ _id, name }] (Mongoose-generated member ObjectIds), and timestamps. Expense stores group, trimmed description, positive safe-integer amountPaise, paidBy (member ObjectId), splitType: 'equal' | 'exact', shares: [{ member, amountPaise }], and date; index by { group: 1, date: -1 }. Settlement stores group, from, to, positive safe-integer amountPaise, and date, also indexed by group/date. All API money fields use integer paise; the client converts INR input to paise before sending it.
+
+Expose these routes, mounted from server/src/app.js:
+
+Method and path	Behavior
+POST /api/groups	Create a group with its 2–20 members; return the group.
+GET /api/groups/:id	Return group details, including embedded member IDs.
+GET /api/groups/:id/expenses	List group expenses, newest first.
+POST /api/groups/:id/expenses	Add an expense; default an omitted member list to all group members and split equally unless exact shares are supplied.
+PUT /api/groups/:id/expenses/:expenseId	Replace/update an expense after validating its full resulting state.
+DELETE /api/groups/:id/expenses/:expenseId	Delete the expense and return success.
+GET /api/groups/:id/balances	Return { balances: [{ member, netPaise }], suggestions: [{ from, to, amountPaise }] }.
+POST /api/groups/:id/settlements	Record a payment and return the settlement; balances are recomputed from the ledger.
+GET /api/groups/:id/activity	Return expenses and settlements together, newest first.
+
+Place route modules in server/src/routes/{groupRoutes,expenseRoutes,balanceRoutes,settlementRoutes,activityRoutes}.js; controllers in server/src/controllers/{groupController,expenseController,balanceController,settlementController,activityController}.js; schemas in server/src/models/{Group,Expense,Settlement}.js; request chains in server/src/validators/{groupValidators,expenseValidators,settlementValidators}.js; and pure ledger functions in server/src/services/balance.js. Keep shared request-validation response handling in server/src/middleware/validateRequest.js, reusing the existing errorHandler.js. balance.js exports splitEqually, computeBalances, and suggestSettlements; equal splits allocate leftover paise deterministically to the first selected members, and settlement suggestions greedily pair largest debtors and creditors.
+
+Validation rules: trim and require group/member names and expense descriptions; enforce 2–20 members and case-insensitive unique names within a group. Require syntactically valid Mongo IDs (malformed IDs are 400; valid but missing group/expense IDs are 404). Require each referenced member to belong to the requested group, reject duplicate share members, require a non-empty participant list, and require every amount to be a positive safe integer in paise. Equal shares must be computed server-side and sum exactly to the expense total; exact shares must be supplied and sum exactly to the total. For settlements, require distinct in-group members and reject payments exceeding the current amount owed by from or receivable by to. Return 400 with field-level details for request/schema validation errors, consistent with the existing error middleware.
+
+Balances are derived, not stored: for each member, net is expenses paid minus expense shares owed, plus settlements paid minus settlements received. Suggestions use this net and do not mutate the ledger. Editing/deleting an expense after a settlement may change the resulting net balance; retain settlement history and calculate the new balance from all current ledger entries rather than silently rewriting settlements.
+
+Risks
+
+There is no authentication in v1, so anyone with a group ID can view and change its ledger; IDs are effectively shareable access links. Expense edits/deletes can change balances after a payment was recorded, as described above. Keep auth, currency support, percentages, receipts, and notifications out of scope.
+
+Verification
+
+Add pure unit tests for equal-split remainder allocation, zero-sum balances, settlement application, and the at-most-n−1 transfer property. Add Supertest coverage for group creation/read, expense CRUD and membership/share validation, balance calculation, settlement recording, activity ordering, malformed IDs, and missing resources. Run npm test from server/; API tests use the documented test database frigga_app_test. Confirm the existing health, unknown-route, and malformed-JSON tests continue passing.
+
+Plan submitted. No issues found.
+
+After approval you will be able to run exactly these, and nothing else:
+  npm test
+
+Build the SplitMate backend
+  [ ] Add Mongoose models and request validation [mathuryashash/splitmate-mern] (63ad2824)
+  [ ] Implement paise ledger and settlement suggestions [mathuryashash/splitmate-mern] (dcfcd308) (after: Add Mongoose models and request validation)
+  [ ] Add group, expense, balance, settlement, and activity routes [mathuryashash/splitmate-mern] (d8381c50) (after: Add Mongoose models and request validation, Implement paise ledger and settlement suggestions)
+  [ ] Verify backend API flows [mathuryashash/splitmate-mern] (095a2e8d) (after: Add group, expense, balance, settlement, and activity routes)
+
+These 4 task(s) are recorded with the plan and become runnable when it is approved. After approval do not call code0_tasks_create — the tree is already there. If you are asked to break the plan down, call code0_work_status and report this tree instead.
+
+Waiting for a human to approve it in the code0 panel; tell the user it is ready for review.
+
+I read _planning/PLAN.md and the current server skeleton. The proposed design uses Group with embedded members, Expense with paise-denominated shares, and Settlement; balances are derived from expenses and payments rather than stored.
+
+The API covers group create/read, expense CRUD, balances and settlement suggestions, payment recording, and activity. Validation checks integer paise amounts, group membership, share totals, IDs, and settlement limits; malformed IDs return 400, while valid but missing resources return 404. The plan lays out models, routes, controllers, validators, and services under server/src, with unit and Supertest coverage.
+
+I submitted the plan for review in CodeZero. No application code was changed; implementation awaits approval.
+
+1m 48s · 46k tokens · 23 tools
+Auto
+AI Provider
+Copilot
+Model
+Default
+Agent
+Code-Zero
+Send
+Planning SplitMate’s expense API
+
+GIT STATUS:
+ M .gitignore
+
+DIFF STAT:
+ .gitignore | 2 ++
+ 1 file changed, 2 insertions(+)

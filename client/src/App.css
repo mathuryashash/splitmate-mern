@@ -601,8 +601,13 @@
 
 .split-choice {
   display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-content: flex-start;
   align-items: center;
-  gap: 13px;
+  justify-content: flex-start;
+  column-gap: 13px;
+  row-gap: 6px;
   min-width: 0;
   margin: 0;
   padding: 11px;
@@ -612,6 +617,8 @@
 
 .split-choice legend,
 .member-picker legend {
+  flex-basis: 100%;
+  width: 100%;
   padding: 0;
   color: #46564e;
   font-size: 11px;
@@ -620,8 +627,10 @@
 
 .split-choice label {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 5px;
+  margin: 0;
   color: #67736b;
   font-size: 10px;
   white-space: nowrap;
@@ -642,6 +651,7 @@ input[type='checkbox'] {
 .member-checks {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 7px;
   margin-top: 8px;
 }
@@ -1113,7 +1123,28 @@ input[type='checkbox'] {
   }
 
   .split-choice {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
     justify-content: flex-start;
+    gap: 6px 12px;
+  }
+
+  .split-choice legend {
+    flex: 0 0 100%;
+  }
+
+  .split-choice label {
+    flex: 0 0 auto;
+  }
+
+  .member-checks {
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .check-pill {
+    flex: 0 0 auto;
   }
 
   .expense-editor {
