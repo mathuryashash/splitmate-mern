@@ -6,7 +6,18 @@ Built for flatmates, hostel rooms and trip groups that lose track of who paid fo
 
 Built with the MERN stack (MongoDB, Express, React, Node) using the **Code0** VS Code extension. See [How Code0 was used](#how-code0-was-used).
 
-![Balances and settle-up](docs/screenshots/05_balances.png)
+## Demo
+
+[![SplitMate demo (80 s): click to play](docs/demo_poster.png)](docs/demo.mp4)
+
+**[▶ Watch the 80-second demo](docs/demo.mp4)**. It covers:
+- creating a group;
+- equal and exact splits;
+- validation;
+- balances and the settle-up suggestions;
+- recording a payment;
+- the activity feed;
+- editing an expense.
 
 ## Features
 
